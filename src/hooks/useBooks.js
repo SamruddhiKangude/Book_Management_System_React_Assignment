@@ -5,13 +5,18 @@ export function useBooks() {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isDemo, setIsDemo] = useState(false);
 
-  const loadBooks = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const loadBooks = useCallback(async (options = {}) => {
+    const { showLoading = false } = options;
+    if (showLoading) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const data = await booksApi.fetchBooks();
       setBooks(data);
+      setIsDemo(booksApi.isDemoMode());
     } catch (err) {
       setError(err.message);
     } finally {
@@ -20,25 +25,41 @@ export function useBooks() {
   }, []);
 
   useEffect(() => {
-    loadBooks();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadBooks({ showLoading: false });
   }, [loadBooks]);
 
   const addBook = async (book) => {
-    const created = await booksApi.createBook(book);
-    setBooks((prev) => [...prev, created]);
-    return created;
+    try {
+      const created = await booksApi.createBook(book);
+      setBooks((prev) => [...prev, created]);
+      setIsDemo(booksApi.isDemoMode());
+      return created;
+    } catch (err) {
+      throw new Error(`Failed to add book: ${err.message}`, { cause: err });
+    }
   };
 
   const editBook = async (id, book) => {
-    const updated = await booksApi.updateBook(id, book);
-    setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)));
-    return updated;
+    try {
+      const updated = await booksApi.updateBook(id, book);
+      setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)));
+      setIsDemo(booksApi.isDemoMode());
+      return updated;
+    } catch (err) {
+      throw new Error(`Failed to update book: ${err.message}`, { cause: err });
+    }
   };
 
   const removeBook = async (id) => {
-    await booksApi.deleteBook(id);
-    setBooks((prev) => prev.filter((b) => b.id !== id));
+    try {
+      await booksApi.deleteBook(id);
+      setBooks((prev) => prev.filter((b) => b.id !== id));
+      setIsDemo(booksApi.isDemoMode());
+    } catch (err) {
+      throw new Error(`Failed to delete book: ${err.message}`, { cause: err });
+    }
   };
 
-  return { books, loading, error, addBook, editBook, removeBook, loadBooks };
+  return { books, loading, error, isDemo, addBook, editBook, removeBook, loadBooks };
 }

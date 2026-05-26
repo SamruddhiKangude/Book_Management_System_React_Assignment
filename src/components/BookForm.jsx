@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const emptyForm = {
   title: "",
@@ -9,24 +9,21 @@ const emptyForm = {
 };
 
 export default function BookForm({ book, onSubmit, onCancel }) {
-  const [form, setForm] = useState(emptyForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-  const isEditing = Boolean(book);
-
-  useEffect(() => {
+  const [form, setForm] = useState(() => {
     if (book) {
-      setForm({
+      return {
         title: book.title || "",
         author: book.author || "",
         genre: book.genre || "",
         publicationYear: book.publicationYear?.toString() || "",
         description: book.description || "",
-      });
-    } else {
-      setForm(emptyForm);
+      };
     }
-  }, [book]);
+    return emptyForm;
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const isEditing = Boolean(book);
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
